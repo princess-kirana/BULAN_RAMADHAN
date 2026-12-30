@@ -1,0 +1,88 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kirana Ramadhan</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#4a1d8a">
+<style>
+:root{--bg:#fbf5ff;--card:#fff;--ink:#2d1550;--u:#5b23a6;--p:#ffd3e8;--g:#e3ac2f;--ar:30px}
+.dark{--bg:#1a0b31;--card:#2b1650;--ink:#f6ecff;--u:#c59bff;--p:#5a2a55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif;padding-bottom:90px}
+main{max-width:640px;margin:auto;padding:12px}h1,h2{color:var(--u);font-family:Georgia,serif;line-height:1.25}
+.c{background:var(--card);border:1px solid var(--g);border-radius:18px;padding:14px;margin:10px 0}
+img{width:100%;border-radius:24px}button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--g);border-radius:12px;padding:8px 12px;margin:3px 0;max-width:100%}
+button{cursor:pointer;background:var(--p)}input:not([type=checkbox]),textarea{width:100%}
+.ar{direction:rtl;font-size:var(--ar);line-height:2.1;text-align:right}.row{display:flex;justify-content:space-between;gap:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:2px solid var(--g);padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--ink);font-size:12px;padding:8px 0}nav a b{display:block;font-size:22px}nav a.on{background:var(--p)}
+</style></head><body><main id="m"></main><nav id="n"></nav><script>
+const $=s=>document.querySelector(s),get=(k,d)=>{try{return JSON.parse(localStorage['k_'+k])??d}catch{return d}},set=(k,v)=>{try{localStorage['k_'+k]=JSON.stringify(v)}catch{alert('Penyimpanan penuh atau diblokir')}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const day=(d=new Date)=>d.toLocaleDateString('en-CA'),card=(t,b)=>`<div class="c"><h2>${t}</h2>${b}</div>`,det=(t,b)=>`<details class="c"><summary><b>${t}</b></summary>${b}</details>`,ar=t=>`<p class="ar" lang="ar">${t}</p>`;
+let cfg=get('cfg',{city:'Jakarta',ramadan:'2027-02-08',eid:'2027-03-10',dark:false,ar:30,remind:false});
+function theme(){document.documentElement.className=cfg.dark?'dark':'';document.documentElement.style.setProperty('--ar',cfg.ar+'px')}
+const KEYS=['Imsak','Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'],NAMES=['Imsak','Subuh','Terbit','Zuhur','Asar','Magrib','Isya'];
+async function jadwal(){const d=new Date,dt=day(d).split('-').reverse().join('-');
+const q=cfg.lat?`timings/${dt}?latitude=${cfg.lat}&longitude=${cfg.lon}`:`timingsByCity/${dt}?city=${encodeURIComponent(cfg.city)}&country=Indonesia`;
+try{const r=await(await fetch(`https://api.aladhan.com/v1/${q}&method=20`)).json();if(r.code!=200)throw 0;set('jadwal',{t:r.data.timings,date:day(),at:new Date().toLocaleString('id-ID'),loc:cfg.lat?'Lokasi GPS':cfg.city})}catch{}
+if(page=='home'||page=='ibadah')showJ()}
+function showJ(){const e=$('#j');if(!e)return;const j=get('jadwal');if(!j){e.innerHTML='Jadwal belum tersedia. Sambungkan internet lalu muat ulang.';return}
+e.innerHTML=(j.date!=day()?'<p><b>⚠️ Data lama, perlu diperbarui.</b></p>':'')+KEYS.map((k,i)=>`<div class="row"><span>${NAMES[i]}</span><b>${j.t[k].slice(0,5)}</b></div>`).join('')+`<small>${esc(j.loc)}, data ${j.date}, diambil ${j.at}. Sumber: AlAdhan API, metode Kemenag RI. Cocokkan dengan jadwal resmi setempat.</small>`}
+function tick(){const j=get('jadwal'),e=$('#cd'),now=new Date;
+if(j&&j.date==day()){const [h,m]=j.t.Maghrib.split(':'),t=new Date;t.setHours(h,parseInt(m),0,0);let s=Math.floor((t-now)/1000);
+if(e)e.textContent=s>0?'Menuju magrib '+[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':'):'Waktu magrib hari ini sudah masuk';
+if(cfg.remind&&s<=0&&s>-60&&get('notified')!=day()&&window.Notification?.permission=='granted'){set('notified',day());navigator.serviceWorker?.ready.then(r=>r.showNotification('Waktu magrib',{body:'Selamat berbuka',icon:'icon-192.png'}))}}
+else if(e)e.textContent=''}
+const left=d=>Math.round((new Date(d+'T00:00')-new Date(day()+'T00:00'))/864e5);
+const TASK=['Subuh','Zuhur','Asar','Magrib','Isya','Tarawih','Witir','Tadarus','Dzikir','Sedekah','Puasa'];
+function pct(n){let t=0;for(let i=0;i<n;i++){const d=new Date;d.setDate(d.getDate()-i);t+=get('t_'+day(d),[]).length}return Math.round(t/(n*11)*100)}
+const QUOTE=[['Puasa adalah perisai.','HR. Bukhari & Muslim'],['Sesungguhnya bersama kesulitan ada kemudahan.','QS. Al-Insyirah: 6'],['Amal tergantung pada niatnya.','HR. Bukhari & Muslim'],['Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram.','QS. Ar-Ra’d: 28'],['Senyummu di hadapan saudaramu adalah sedekah.','HR. Tirmidzi']];
+const DOA=[['Niat puasa Ramadan','نَوَيْتُ صَوْمَ غَدٍ عَنْ أَدَاءِ فَرْضِ شَهْرِ رَمَضَانِ هَذِهِ السَّنَةِ لِلّٰهِ تَعَالَى','Nawaitu shauma ghadin ‘an adā’i fardhi syahri Ramadhāna hādzihis sanati lillāhi ta‘ālā','Aku niat berpuasa esok hari untuk menunaikan fardu Ramadan tahun ini karena Allah Ta’ala.','Lafaz yang masyhur dalam mazhab Syafi’i'],
+['Doa berbuka','ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ','Dzahabazh zhama’u wabtallatil ‘urūqu wa tsabatal ajru in syā Allāh','Hilang dahaga, basah urat-urat, dan tetap pahala, insya Allah.','HR. Abu Dawud'],
+['Doa Lailatul Qadar','اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي','Allāhumma innaka ‘afuwwun tuhibbul ‘afwa fa‘fu ‘annī','Ya Allah, Engkau Maha Pemaaf, menyukai maaf, maka maafkanlah aku.','HR. Tirmidzi']];
+const DZ=[['Istighfar','أَسْتَغْفِرُ اللَّهَ',100],['Tasbih','سُبْحَانَ اللَّهِ',33],['Tahmid','الْحَمْدُ لِلَّهِ',33],['Takbir','اللَّهُ أَكْبَرُ',33],['Tahlil','لَا إِلَٰهَ إِلَّا اللَّهُ',100],['Shalawat','اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ',100]];
+const PUASA=[['Pengertian','Menahan diri dari makan, minum, dan hal yang membatalkan sejak terbit fajar sampai terbenam matahari, disertai niat.'],['Syarat wajib','Islam, baligh, berakal, mampu, serta suci dari haid dan nifas.'],['Rukun','Niat dan menahan diri dari pembatal.'],['Syarat sah','Islam, berakal (mumayyiz), suci dari haid dan nifas, pada waktu yang dibolehkan.'],['Membatalkan','Makan atau minum dengan sengaja, muntah disengaja, hubungan suami istri, keluar mani karena disengaja, haid, nifas, hilang akal, murtad.'],['Makruh','Berlebihan berkumur, mencicipi makanan tanpa keperluan, dan hal yang berisiko membatalkan.'],['Boleh tidak puasa','Orang sakit, musafir, lansia yang tidak mampu, ibu hamil atau menyusui yang khawatir. Haid dan nifas justru tidak boleh berpuasa.'],['Qadha','Mengganti hari yang ditinggalkan di luar Ramadan, sebelum Ramadan berikutnya.'],['Fidyah','Memberi makan orang miskin per hari yang ditinggalkan, antara lain bagi lansia atau sakit tanpa harapan sembuh. Takaran mengikuti lembaga zakat setempat.'],['Musafir dan orang sakit','Boleh berbuka lalu mengqadha (QS. Al-Baqarah: 184–185). Ikuti saran dokter bila sakit.']];
+const JUZ='1:1,2:142,2:253,3:93,4:24,4:148,5:82,6:111,7:88,8:41,9:93,11:6,12:53,15:1,17:1,18:75,21:1,23:1,25:21,27:56,29:46,33:31,36:28,39:32,41:47,46:1,51:31,58:1,67:1,78:1'.split(',');
+let page,audio=new Audio;
+const V={
+home(){const q=QUOTE[new Date().getDate()%5],r=left(cfg.ramadan),n=get('t_'+day(),[]).length,h=new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura',{dateStyle:'long'}).format(new Date);
+return `<img src="kirana.jpg" alt="Kirana Ramadhan"><h1>Assalamu’alaikum</h1><p>${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}<br>${h} (perkiraan Umm al-Qura)</p>`+
+card(r>0?r+' hari menuju Ramadan':left(cfg.eid)>0?'Puasa hari ke-'+(1-r):'Ramadan telah usai',`<small>Perkiraan 1 Ramadan: ${cfg.ramadan}. Ikuti hasil sidang isbat.</small><p id="cd"></p>`)+card('Jadwal hari ini','<div id="j">Memuat…</div>')+card('Target hari ini',`${n}/11 selesai. <a href="#ibadah">Isi checklist</a>`)+card('Kutipan',`${q[0]}<br><small>${q[1]}</small>`)},
+ibadah(){const t=get('t_'+day(),[]),c=get('count',{});return `<h1>Ibadah</h1>`+card('Target ibadah',TASK.map((x,i)=>`<label class="row">${x}<input type="checkbox" data-t="${i}" ${t.includes(i)?'checked':''}></label>`).join('')+`<p>Hari ini ${pct(1)}%, 7 hari ${pct(7)}%, 30 hari ${pct(30)}%</p>`)+
+card('Penghitung dzikir',DZ.map((d,i)=>`<div>${ar(d[1])}<button data-z="${i}">${d[0]} ${c[i]||0}/${d[2]}${c[i]>=d[2]?' ✓':''}</button> <button data-r="${i}">Reset</button></div>`).join(''))+DOA.map(d=>det(d[0],ar(d[1])+`<p><i>${d[2]}</i><br>${d[3]}<br><small>${d[4]}</small></p>`)).join('')+card('Jadwal salat','<div id="j"></div>')},
+quran(){const l=get('last'),b=get('book',[]),k=get('khatam',[]);return `<h1>Al-Qur’an</h1>`+(l?`<p><a href="#surah/${l}">Lanjutkan bacaan ${l.replace('/',' ayat ')}</a></p>`:'')+det('Bookmark',b.map(x=>`<a href="#surah/${x}">Surah ${x.replace('/',' ayat ')}</a><br>`).join('')||'Belum ada.')+det('30 juz',JUZ.map((x,i)=>`<a href="#surah/${x.replace(':','/')}">Juz ${i+1}</a><br>`).join(''))+det(`Target khatam: ${k.length}/30 juz`,JUZ.map((x,i)=>`<label class="row">Juz ${i+1}<input type="checkbox" data-k="${i}" ${k.includes(i)?'checked':''}></label>`).join(''))+`<input id="cari" placeholder="Cari nama surah"><div id="list">Memuat…</div>`},
+ramadan(){return `<h1>Ramadan</h1><h2>Panduan puasa</h2>`+PUASA.map(p=>det(...p)).join('')+`<p><small>Ringkasan umum; rincian bisa berbeda antarmazhab. Konsultasikan dengan ustaz atau MUI.</small></p>`+
+card('Kalkulator zakat',`<label>Jumlah jiwa<input id="zj" type="number" min="1" value="1"></label><label>Harga beras per kg (Rp)<input id="zh" type="number" min="0"></label><button id="zf">Hitung fitrah</button><hr><label>Harta bersih yang sudah 1 tahun (Rp)<input id="zm" type="number" min="0"></label><label>Harga emas per gram (Rp)<input id="ze" type="number" min="0"></label><button id="zl">Hitung mal</button><p id="zr"></p><small>Fitrah 2,5 kg beras per jiwa. Mal 2,5% bila mencapai nisab setara 85 g emas. Konfirmasi ke BAZNAS atau lembaga zakat resmi.</small>`)},
+lain(){const j=get('jurnal',[]);return `<h1>Lainnya</h1>`+card('Jurnal Ramadan',`<textarea id="jt" rows="4" placeholder="Catatan, ceramah, atau evaluasi diri"></textarea><button id="js">Simpan catatan</button>`+j.map((x,i)=>`<hr><small>${x.d}</small><p style="white-space:pre-wrap">${esc(x.t)}</p><button data-e="${i}">Edit</button> <button data-h="${i}">Hapus</button>`).join(''))+
+card('Ucapan Lebaran',`<p id="uc">Taqabbalallahu minna wa minkum. Selamat Idul Fitri, mohon maaf lahir dan batin.</p><button id="salin">Salin</button> <button id="wa">Bagikan ke WhatsApp</button><p>${left(cfg.eid)>0?left(cfg.eid)+' hari menuju perkiraan Idul Fitri':''}</p>`)+
+card('Pengaturan',`<label>Kota/kabupaten<input id="city" value="${esc(cfg.city)}"></label><button id="sc">Pakai kota ini</button> <button id="gps">Pakai GPS</button><br><label>1 Ramadan<input type="date" data-c="ramadan" value="${cfg.ramadan}"></label><label>Idul Fitri<input type="date" data-c="eid" value="${cfg.eid}"></label><label>Ukuran huruf Arab<input type="range" min="24" max="48" data-c="ar" value="${cfg.ar}"></label><br><button id="dk">Mode terang/gelap</button> <button id="nt">Aktifkan pengingat magrib</button><br><small>Pengingat hanya bekerja saat aplikasi terbuka.</small><br><button id="bk">Unduh cadangan</button> <label>Pulihkan <input type="file" id="rs" accept=".json"></label><button id="rm">Hapus semua data</button>`)+card('Tentang','Kirana Ramadhan, versi 01. Creator: KIRANA CANTIK. Data pribadi disimpan di perangkat ini; lokasi atau nama kota dikirim ke AlAdhan untuk menghitung jadwal. Teks Al-Qur’an, terjemahan, dan audio: equran.id.')}
+};
+async function api(u){const r=await fetch(u);if(!r.ok)throw 0;return(await r.json()).data}
+async function quran(){try{const d=await api('https://equran.id/api/v2/surat');const draw=q=>{$('#list').innerHTML=d.filter(s=>s.namaLatin.toLowerCase().includes(q.toLowerCase())).map(s=>`<a class="c row" href="#surah/${s.nomor}"><span>${s.nomor}. ${s.namaLatin}</span><small>${s.jumlahAyat} ayat</small></a>`).join('')||'Surah tidak ditemukan.'};draw('');$('#cari').oninput=e=>draw(e.target.value)}catch{$('#list').textContent='Gagal memuat. Sambungkan internet lalu coba lagi.'}}
+async function surah(n,a){$('#m').innerHTML='Memuat surah…';try{const s=await api('https://equran.id/api/v2/surat/'+ +n);if(location.hash.split('/')[1]!=n)return;
+$('#m').innerHTML=`<a href="#quran">Kembali</a><h1>${s.namaLatin}</h1>`+s.ayat.map(x=>`<div class="c" id="a${x.nomorAyat}">${ar(x.teksArab)}<p>${x.nomorAyat}. ${x.teksIndonesia}</p><button data-p="${x.audio['05']}">Putar/jeda</button> <button data-b="${n}/${x.nomorAyat}">Bookmark</button> <button data-l="${n}/${x.nomorAyat}">Tandai terakhir dibaca</button></div>`).join('')+'<small>Sumber: equran.id</small>';set('last',n+'/'+(a||1));if(a)$('#a'+a)?.scrollIntoView()}catch{$('#m').innerHTML='<a href="#quran">Kembali</a><p>Surah ini belum tersimpan. Buka sekali saat online agar bisa dibaca offline.</p>'}}
+function render(keep){const [p,n,a]=(location.hash.slice(1)||'home').split('/'),y=scrollY;audio.pause();page=V[p]||p=='surah'?p:'home';
+$('#n').innerHTML=[['home','🏠','Beranda'],['ibadah','🤲','Ibadah'],['quran','📖','Al-Qur’an'],['ramadan','🌙','Ramadan'],['lain','☰','Lainnya']].map(x=>`<a href="#${x[0]}" class="${x[0]==page?'on':''}"><b>${x[1]}</b>${x[2]}</a>`).join('');
+if(p=='surah')return surah(n,a);$('#m').innerHTML=V[page]();scrollTo(0,keep===true?y:0);showJ();tick();if(page=='quran')quran()}
+const save=()=>{set('cfg',cfg);theme()};
+function toggle(k,i,on){const s=new Set(get(k,[]));on?s.add(i):s.delete(i);set(k,[...s])}
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+if(d.t){toggle('t_'+day(),+d.t,t.checked);render(true)}if(d.k){toggle('khatam',+d.k,t.checked);t.closest('details').querySelector('summary b').textContent=`Target khatam: ${get('khatam',[]).length}/30 juz`}
+if(d.c&&t.value){cfg[d.c]=t.value;save()}
+if(t.id=='rs')t.files[0].text().then(x=>{const o=JSON.parse(x),k=Object.keys(o).filter(k=>k.startsWith('k_'));if(!k.length)throw 0;k.forEach(k=>{JSON.parse(o[k]);localStorage[k]=o[k]});location.reload()}).catch(()=>alert('File cadangan tidak valid'))});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,i=b.id;
+if(d.z){const c=get('count',{});c[d.z]=(c[d.z]||0)+1;set('count',c);navigator.vibrate?.(20);render(true)}
+if(d.r){const c=get('count',{});c[d.r]=0;set('count',c);render(true)}
+if(d.p){if(audio.src==d.p&&!audio.paused)audio.pause();else{if(audio.src!=d.p)audio.src=d.p;audio.play().catch(()=>alert('Audio memerlukan internet'))}}
+if(d.b){toggle('book',d.b,true);b.textContent='Tersimpan ✓'}if(d.l){set('last',d.l);b.textContent='Ditandai ✓'}
+if(i=='zf'){const j=+$('#zj').value,h=+$('#zh').value;$('#zr').textContent=j>=1&&Number.isInteger(j)&&h>=0?`Beras ${j*2.5} kg`+(h?`, atau uang Rp${(j*2.5*h).toLocaleString('id-ID')}`:''):'Isi jumlah jiwa dengan benar.'}
+if(i=='zl'){const m=+$('#zm').value,g=+$('#ze').value;$('#zr').textContent=m>0&&g>0?(m>=85*g?'Wajib zakat Rp'+Math.round(m*.025).toLocaleString('id-ID'):'Belum mencapai nisab Rp'+(85*g).toLocaleString('id-ID')):'Isi harta dan harga emas.'}
+if(i=='js'){const t=$('#jt').value.trim();if(!t)return alert('Catatan masih kosong');const j=get('jurnal',[]),x=$('#jt').dataset.i;x?j[x].t=t:j.unshift({d:day(),t});set('jurnal',j);render(true)}
+if(d.e){const t=$('#jt');t.value=get('jurnal')[d.e].t;t.dataset.i=d.e;t.focus()}
+if(d.h&&confirm('Hapus catatan ini?')){const j=get('jurnal');j.splice(d.h,1);set('jurnal',j);render(true)}
+if(i=='salin')navigator.clipboard.writeText($('#uc').textContent).then(()=>b.textContent='Tersalin ✓');
+if(i=='wa')open('https://wa.me/?text='+encodeURIComponent($('#uc').textContent));
+if(i=='sc'&&$('#city').value.trim()){cfg.city=$('#city').value.trim();delete cfg.lat;save();localStorage.removeItem('k_jadwal');jadwal();alert('Lokasi disimpan')}
+if(i=='gps')navigator.geolocation.getCurrentPosition(p=>{cfg.lat=p.coords.latitude;cfg.lon=p.coords.longitude;save();localStorage.removeItem('k_jadwal');jadwal();alert('Lokasi disimpan')},()=>alert('Izin lokasi ditolak atau tidak tersedia'));
+if(i=='dk'){cfg.dark=!cfg.dark;save()}
+if(i=='nt'){if(!window.Notification)return alert('Perangkat tidak mendukung notifikasi');Notification.requestPermission().then(p=>{cfg.remind=p=='granted';save();b.textContent=cfg.remind?'Pengingat aktif ✓':'Izin ditolak'})}
+if(i=='bk'){const o={};Object.keys(localStorage).filter(k=>k.startsWith('k_')).forEach(k=>o[k]=localStorage[k]);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)]));a.download='kirana-cadangan.json';a.click()}
+if(i=='rm'&&confirm('Hapus semua data?')){Object.keys(localStorage).filter(k=>k.startsWith('k_')).forEach(k=>localStorage.removeItem(k));location.reload()}});
+addEventListener('hashchange',render);theme();render();jadwal();setInterval(tick,1000);
+navigator.serviceWorker?.register('sw.js');
+</script></body></html>
