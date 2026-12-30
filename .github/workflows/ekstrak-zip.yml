@@ -1,0 +1,43 @@
+name: Ekstrak ZIP
+on:
+  push:
+    paths: ['*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  ekstrak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak ke root
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          [ ${#zips[@]} -gt 0 ] || { echo "Tidak ada ZIP"; exit 1; }
+          for z in "${zips[@]}"; do
+            t=$(mktemp -d)
+            unzip -q -o "$z" -d "$t"
+            src="$t"
+            if [ ! -f "$src/index.html" ]; then
+              f=$(find "$t" -name index.html -print -quit)
+              [ -n "$f" ] || { echo "index.html tidak ada di $z"; exit 1; }
+              src=$(dirname "$f")
+            fi
+            rm -rf "$src/.github" "$src/.git"
+            # jangan timpa info yang sudah diterbitkan admin
+            [ -f content.json ] && rm -f "$src/content.json"
+            cp -a "$src/." .
+            rm "$z"
+          done
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -m "Ekstrak ZIP"; git push; }
+      - name: Perbarui GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Pages belum aktif"
